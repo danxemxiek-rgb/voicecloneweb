@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Clone Studio v1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+      display: inline-block;
+    }
+    .status-dot.ok { background: var(--success); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--panel);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.92rem;
+    }
+    textarea { resize: vertical; min-height: 125px; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .field { margin-bottom: 13px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .row > * { flex: 1; }
+    .row-tight > * { flex: 0 0 auto; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      background: var(--panel-2);
+      margin-bottom: 10px;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .hint { font-size: 0.8rem; color: var(--muted); margin: 4px 0 0; }
+
+    .voice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 270px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .voice-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .voice-item.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .voice-meta { min-width: 0; }
+    .voice-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voice-id {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .alert-ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .history-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .history-item audio { width: 100%; margin: 8px 0; height: 36px; }
+    .history-text {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .modal h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Voice Clone Studio <span class="badge">v1</span></h1>
+        <p>Clone giọng &amp; đọc song ngữ Việt–Anh qua Fish Audio + Cloudflare Worker</p>
+      </div>
+      <button id="configBtn" class="btn" type="button">
+        <span id="configDot" class="status-dot"></span>
+        <span id="configLabel">Chưa cấu hình Worker</span>
+      </button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="clone" type="button">1. Clone Giọng &amp; Đọc</button>
+      <button class="tab-btn" data-tab="lipsync" type="button">2. Video Lip-Sync (v2)</button>
+    </div>
+
+    <div id="globalAlert" class="alert"></div>
+
+    <!-- TAB 1: VOICE CLONE -->
+    <section id="tab-clone" class="tab-pane active">
+      <div class="grid">
+        <!-- Cột trái: Nạp mẫu & Thư viện giọng -->
+        <div class="card">
+          <h2>
+            <span>Mẫu giọng &amp; Thư viện</span>
+            <button id="refreshVoicesBtn" class="btn btn-sm" type="button">Tải lại</button>
+          </h2>
+
+          <div class="field">
+            <label for="voiceTitle">Tên giọng mới</label>
+            <input id="voiceTitle" type="text" placeholder="VD: Giọng thầy Hậu - Mic bàn" />
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <input id="voiceFileInput" type="file" accept="audio/*" style="display:none" />
+            <div class="row row-tight" style="justify-content:center;">
+              <button id="pickFileBtn" class="btn btn-sm" type="button">Chọn file âm thanh</button>
+              <button id="recordBtn" class="btn btn-sm" type="button">Thu âm mic</button>
+            </div>
+            <p id="sampleStatus" class="hint">Khuyên dùng 5–15 giây giọng sạch, ít tiếng vang (.wav / .mp3)</p>
+            <audio id="samplePreview" controls style="display:none; width:100%; margin-top:10px; height:34px;"></audio>
+          </div>
+
+          <div class="field">
+            <label for="voiceTranscript">Lời thoại trong đoạn mẫu (không bắt buộc, điền sẽ chuẩn hơn)</label>
+            <input id="voiceTranscript" type="text" placeholder="Gõ lại câu bạn vừa đọc trong file mẫu..." />
+          </div>
+
+          <button id="createVoiceBtn" class="btn btn-primary" style="width:100%;" type="button">
+            Tạo &amp; Lưu Giọng Clone
+          </button>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <label>Chọn giọng để đọc (nhấn vào một giọng bên dưới)</label>
+          <div id="voiceList" class="voice-list">
+            <p class="hint">Chưa tải được danh sách giọng. Hãy cấu hình Worker ở góc trên bên phải.</p>
+          </div>
+        </div>
+
+        <!-- Cột phải: Tạo giọng đọc & Lịch sử -->
+        <div class="card">
+          <h2>
+            <span>Tạo giọng đọc (Việt / Anh / Trộn)</span>
+            <span id="activeVoiceBadge" class="badge">Chưa chọn giọng</span>
+          </h2>
+
+          <div class="field">
+            <label for="ttsText">Kịch bản cần đọc (<span id="charCount">0</span> ký tự)</label>
+            <textarea id="ttsText" placeholder="Nhập câu tiếng Việt, tiếng Anh hoặc trộn cả hai...&#10;VD: Hello everyone! Hôm nay chúng ta cùng test giọng clone bằng Fish Audio nhé."></textarea>
+            <p class="hint">Mẹo: Ngắt câu bằng dấu chấm, phẩy tự nhiên; dưới 500 ký tự mỗi lượt để tránh timeout.</p>
+          </div>
+
+          <div class="row field">
+            <div>
+              <label for="modelSelect">Model Fish Audio</label>
+              <select id="modelSelect">
+                <option value="s3-pro-free">s3-pro-free (Test miễn phí)</option>
+                <option value="s3-pro">s3-pro (Chất lượng cao - trả phí)</option>
+              </select>
+            </div>
+            <div>
+              <label for="formatSelect">Định dạng tải về</label>
+              <select id="formatSelect">
+                <option value="wav">WAV (Khuyên dùng cho Lip-Sync)</option>
+                <option value="mp3">MP3 (Nhẹ dung lượng)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="speedRange">Tốc độ nói: <strong id="speedVal">1.0x</strong></label>
+            <input id="speedRange" type="range" min="0.6" max="1.5" step="0.05" value="1.0" style="width:100%;" />
+          </div>
+
+          <button id="generateBtn" class="btn btn-primary" style="width:100%;" type="button">
+            Tạo Audio Ngay
+          </button>
+
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIP-SYNC PLACEHOLDER (V2) -->
+    <section id="tab-lipsync" class="tab-pane">
+      <div class="card">
+        <h2>Hàng chờ Video Lip-Sync <span class="badge">Chuẩn bị cho v2</span></h2>
+        <p class="hint" style="margin-bottom:12px;">
+          Các file audio bạn bấm "Đưa sang Lip-Sync" từ Tab 1 sẽ gom sẵn ở đây (giữ nguyên định dạng WAV sạch để bước v2 nối API Sync.so / LatentSync / MuseTalk).
+        </p>
+        <div id="lipsyncQueue" class="history-list">
+          <p class="hint">Chưa có đoạn audio nào được gửi sang hàng chờ.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL CẤU HÌNH WORKER -->
+  <div id="configModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Cấu hình Cloudflare Worker</h3>
+      <div class="field">
+        <label for="workerUrlInput">Link Worker (đuôi .workers.dev)</label>
+        <input id="workerUrlInput" type="url" placeholder="https://voice-clone-api.ten-ban.workers.dev" />
+      </div>
+      <div class="field">
+        <label for="passcodeInput">Passcode (APP_PASSCODE bạn tự đặt trên Cloudflare)</label>
+        <input id="passcodeInput" type="password" placeholder="Để trống nếu không đặt APP_PASSCODE" />
+      </div>
+      <div class="row row-tight" style="justify-content:flex-end; margin-top:14px;">
+        <button id="closeConfigBtn" class="btn" type="button">Đóng</button>
+        <button id="saveConfigBtn" class="btn btn-primary" type="button">Lưu &amp; Kiểm tra kết nối</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "voice_clone_studio_cfg_v1";
+      const state = {
+        workerUrl: "",
+        passcode: "",
+        voices: [],
+        selectedVoiceId: "",
+        sampleFile: null,
+        mediaRecorder: null,
+        recordChunks: [],
+        recordTimer: null,
+        recordSeconds: 0,
+        history: [],
+        lipsyncQueue: []
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          state.workerUrl = (parsed.workerUrl || "").replace(/\/+$/, "");
+          state.passcode = parsed.passcode || "";
+          state.selectedVoiceId = parsed.selectedVoiceId || "";
+        } catch (_) {}
+      }
+
+      function saveConfig() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            workerUrl: state.workerUrl,
+            passcode: state.passcode,
+            selectedVoiceId: state.selectedVoiceId
+          }));
+        } catch (_) {}
+      }
+
+      function showAlert(msg, type = "err") {
+        const el = $("globalAlert");
+        el.textContent = msg;
+        el.className = "alert show " + (type === "ok" ? "alert-ok" : "alert-err");
+      }
+
+      function clearAlert() {
+        $("globalAlert").className = "alert";
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function updateConfigBadge(connected) {
+        const dot = $("configDot");
+        const label = $("configLabel");
+        if (state.workerUrl && connected) {
+          dot.classList.add("ok");
+          label.textContent = "Đã kết nối Worker";
+        } else if (state.workerUrl) {
+          dot.classList.remove("ok");
+          label.textContent = "Cấu hình Worker";
+        } else {
+          dot.classList.remove("ok");
+          label.textContent = "Chưa cấu hình Worker";
+        }
+      }
+
+      function authHeaders(extra = {}) {
+        const h = { ...extra };
+        if (state.passcode) h["X-App-Passcode"] = state.passcode;
+        return h;
+      }
+
+      async function fetchVoices(showSuccessMsg = false) {
+        if (!state.workerUrl) {
+          updateConfigBadge(false);
+          return;
+        }
+        clearAlert();
+        $("refreshVoicesBtn").disabled = true;
+        try {
+          const res = await fetch(state.workerUrl + "/api/voices", {
+            headers: authHeaders()
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            updateConfigBadge(false);
+            throw new Error(data.error || "Lỗi HTTP " + res.status);
+          }
+          const items = Array.isArray(data) ? data : (data.items || []);
+          state.voices = items;
+          updateConfigBadge(true);
+          if (items.length && !items.some((v) => v._id === state.selectedVoiceId)) {
+            state.selectedVoiceId = items[0]._id;
+            saveConfig();
+          }
+          renderVoices();
+          if (showSuccessMsg) showAlert("Kết nối Worker thành công!", "ok");
+        } catch (err) {
+          showAlert("Không kết nối được Worker: " + err.message, "err");
+        } finally {
+          $("refreshVoicesBtn").disabled = false;
+        }
+      }
+
+      function renderVoices() {
+        const list = $("voiceList");
+        const badge = $("activeVoiceBadge");
+        if (!state.voices.length) {
+          list.innerHTML = '<p class="hint">Chưa có giọng nào. Hãy tải file mẫu hoặc thu âm để tạo giọng đầu tiên.</p>';
+          badge.textContent = "Chưa chọn giọng";
+          return;
+        }
+        const active = state.voices.find((v) => v._id === state.selectedVoiceId);
+        badge.textContent = active ? active.title : "Chưa chọn giọng";
+
+        list.innerHTML = state.voices.map((v) => {
+          const isSel = v._id === state.selectedVoiceId;
+          return `
+            <div class="voice-item ${isSel ? "selected" : ""}" data-id="${escapeHtml(v._id)}">
+              <div class="voice-meta">
+                <div class="voice-name">${escapeHtml(v.title || "Không tên")}</div>
+                <div class="voice-id">${escapeHtml(v._id)}</div>
+              </div>
+              <button class="btn btn-danger btn-sm del-voice-btn" data-del="${escapeHtml(v._id)}" type="button">Xóa</button>
+            </div>
+          `;
+        }).join("");
+
+        list.querySelectorAll(".voice-item").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest(".del-voice-btn")) return;
+            state.selectedVoiceId = el.dataset.id;
+            saveConfig();
+            renderVoices();
+          });
+        });
+
+        list.querySelectorAll(".del-voice-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.del;
+            if (!confirm("Xóa giọng clone này khỏi tài khoản Fish Audio?")) return;
+            btn.disabled = true;
+            try {
+              const res = await fetch(state.workerUrl + "/api/voices/" + encodeURIComponent(id), {
+                method: "DELETE",
+                headers: authHeaders()
+              });
+              if (!res.ok) throw new Error("Xóa thất bại (HTTP " + res.status + ")");
+              if (state.selectedVoiceId === id) state.selectedVoiceId = "";
+              await fetchVoices();
+              showAlert("Đã xóa giọng.", "ok");
+            } catch (err) {
+              showAlert(err.message, "err");
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      // Chuyển AudioBuffer sang chuẩn WAV 16-bit PCM mono
+      function encodeWavFromBuffer(audioBuffer) {
+        const sampleRate = audioBuffer.sampleRate;
+        const ch0 = audioBuffer.getChannelData(0);
+        const len = ch0.length;
+        const buffer = new ArrayBuffer(44 + len * 2);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + len * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, len * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < len; i++) {
+          const s = Math.max(-1, Math.min(1, ch0[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+        return new Blob([view], { type: "audio/wav" });
+      }
+
+      async function blobToWavFile(blob, filename = "recorded_sample.wav") {
+        const arrayBuf = await blob.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        try {
+          const decoded = await ctx.decodeAudioData(arrayBuf);
+          const wavBlob = encodeWavFromBuffer(decoded);
+          return new File([wavBlob], filename, { type: "audio/wav" });
+        } finally {
+          ctx.close().catch(() => {});
+        }
+      }
+
+      function setSampleFile(file) {
+        state.sampleFile = file;
+        const url = URL.createObjectURL(file);
+        const preview = $("samplePreview");
+        preview.src = url;
+        preview.style.display = "block";
+        $("sampleStatus").textContent = `Đã chọn: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+      }
+
+      async function toggleRecord() {
+        const btn = $("recordBtn");
+        if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+          state.mediaRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showAlert("Trình duyệt không hỗ trợ thu âm hoặc trang đang không chạy HTTPS/localhost.", "err");
+          return;
+        }
+        clearAlert();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mr = new MediaRecorder(stream);
+          state.mediaRecorder = mr;
+          state.recordChunks = [];
+          state.recordSeconds = 0;
+
+          mr.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) state.recordChunks.push(e.data);
+          };
+          mr.onstop = async () => {
+            clearInterval(state.recordTimer);
+            stream.getTracks().forEach((t) => t.stop());
+            btn.textContent = "Thu âm mic";
+            btn.classList.remove("btn-danger");
+            const rawBlob = new Blob(state.recordChunks, { type: mr.mimeType || "audio/webm" });
+            try {
+              const wavFile = await blobToWavFile(rawBlob);
+              setSampleFile(wavFile);
+            } catch (_) {
+              setSampleFile(new File([rawBlob], "recorded_sample.webm", { type: rawBlob.type }));
+            }
+          };
+
+          mr.start();
+          btn.classList.add("btn-danger");
+          btn.textContent = "Dừng (0s)";
+          state.recordTimer = setInterval(() => {
+            state.recordSeconds += 1;
+            btn.textContent = `Dừng (${state.recordSeconds}s)`;
+            if (state.recordSeconds >= 15 && mr.state === "recording") mr.stop();
+          }, 1000);
+        } catch (err) {
+          showAlert("Không mở được micro: " + err.message, "err");
+        }
+      }
+
+      async function createVoice() {
+        clearAlert();
+        if (!state.workerUrl) {
+          openConfigModal();
+          return;
+        }
+        if (!state.sampleFile) {
+          showAlert("Hãy chọn file âm thanh mẫu hoặc thu âm trước.", "err");
+          return;
+        }
+        const title = $("voiceTitle").value.trim() || ("Voice " + new Date().toLocaleTimeString("vi-VN"));
+        const transcript = $("voiceTranscript").value.trim();
+
+        const fd = new FormData();
+        fd.append("title", title);
+        fd.append("voice", state.sampleFile, state.sampleFile.name);
+        if (transcript) fd.append("text", transcript);
+
+        const btn = $("createVoiceBtn");
+        btn.disabled = true;
+        btn.textContent = "Đang upload & tạo giọng...";
+        try {
+          const res = await fetch(state.workerUrl + "/api/voices", {
+            method: "POST",
+            headers: authHeaders(),
+            body: fd
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Tạo giọng thất bại (HTTP " + res.status + ")");
+          if (data._id) {
+            state.selectedVoiceId = data._id;
+            saveConfig();
+          }
+          $("voiceTitle").value = "";
+          $("voiceTranscript").value = "";
+          await fetchVoices();
+          showAlert("Tạo giọng clone thành công!", "ok");
+        } catch (err) {
+          showAlert(err.message, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Tạo & Lưu Giọng Clone";
+        }
+      }
+
+      async function generateTTS() {
+        clearAlert();
+        if (!state.workerUrl) {
+          openConfigModal();
+          return;
+        }
+        const text = $("ttsText").value.trim();
+        if (!state.selectedVoiceId) {
+          showAlert("Hãy chọn 1 giọng ở cột bên trái trước khi tạo audio.", "err");
+          return;
+        }
+        if (!text) {
+          showAlert("Hãy nhập văn bản cần đọc.", "err");
+          return;
+        }
+
+        const model = $("modelSelect").value;
+        const format = $("formatSelect").value;
+        const speed = parseFloat($("speedRange").value);
+
+        const btn = $("generateBtn");
+        btn.disabled = true;
+        btn.textContent = "Đang tổng hợp giọng đọc...";
+        try {
+          const res = await fetch(state.workerUrl + "/api/tts", {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              text,
+              reference_id: state.selectedVoiceId,
+              format,
+              speed,
+              model
+            })
+          });
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            throw new Error(errJson.error || "Tạo audio thất bại (HTTP " + res.status + ")");
+          }
+          const blob = await res.blob();
+          const audioUrl = URL.createObjectURL(blob);
+          const activeVoice = state.voices.find((v) => v._id === state.selectedVoiceId);
+          state.history.unshift({
+            id: "clip_" + Date.now(),
+            text,
+            format,
+            model,
+            speed,
+            voiceName: activeVoice ? activeVoice.title : state.selectedVoiceId,
+            audioUrl,
+            createdAt: new Date().toLocaleTimeString("vi-VN")
+          });
+          renderHistory();
+        } catch (err) {
+          showAlert(err.message, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Tạo Audio Ngay";
+        }
+      }
+
+      function renderHistory() {
+        const container = $("historyList");
+        if (!state.history.length) {
+          container.innerHTML = "";
+          return;
+        }
+        container.innerHTML = state.history.map((item) => `
+          <div class="history-item">
+            <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+              <strong style="font-size:0.86rem;">${escapeHtml(item.voiceName)}</strong>
+              <span class="hint" style="margin:0;">${escapeHtml(item.model)} · ${item.speed}x · ${escapeHtml(item.createdAt)}</span>
+            </div>
+            <div class="history-text">${escapeHtml(item.text)}</div>
+            <audio controls src="${item.audioUrl}"></audio>
+            <div class="row row-tight">
+              <a class="btn btn-sm" href="${item.audioUrl}" download="voice_${item.id}.${item.format}">Tải .${item.format.toUpperCase()}</a>
+              <button class="btn btn-sm send-lipsync-btn" data-id="${item.id}" type="button">Đưa sang Lip-Sync (v2)</button>
+            </div>
+          </div>
+        `).join("");
+
+        container.querySelectorAll(".send-lipsync-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const found = state.history.find((x) => x.id === btn.dataset.id);
+            if (!found) return;
+            if (!state.lipsyncQueue.some((x) => x.id === found.id)) {
+              state.lipsyncQueue.unshift(found);
+              renderLipsyncQueue();
+            }
+            showAlert("Đã chuyển clip sang Tab 2 (Video Lip-Sync).", "ok");
+          });
+        });
+      }
+
+      function renderLipsyncQueue() {
+        const el = $("lipsyncQueue");
+        if (!state.lipsyncQueue.length) {
+          el.innerHTML = '<p class="hint">Chưa có đoạn audio nào được gửi sang hàng chờ.</p>';
+          return;
+        }
+        el.innerHTML = state.lipsyncQueue.map((item) => `
+          <div class="history-item">
+            <div class="row" style="justify-content:space-between;">
+              <strong>${escapeHtml(item.voiceName)}</strong>
+              <span class="badge">${item.format.toUpperCase()} sẵn sàng</span>
+            </div>
+            <div class="history-text" style="margin-top:4px;">${escapeHtml(item.text)}</div>
+            <audio controls src="${item.audioUrl}"></audio>
+          </div>
+        `).join("");
+      }
+
+      function openConfigModal() {
+        $("workerUrlInput").value = state.workerUrl;
+        $("passcodeInput").value = state.passcode;
+        $("configModal").classList.add("open");
+      }
+
+      function closeConfigModal() {
+        $("configModal").classList.remove("open");
+      }
+
+      // Event bindings
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          $("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      $("configBtn").addEventListener("click", openConfigModal);
+      $("closeConfigBtn").addEventListener("click", closeConfigModal);
+      $("saveConfigBtn").addEventListener("click", () => {
+        state.workerUrl = $("workerUrlInput").value.trim().replace(/\/+$/, "");
+        state.passcode = $("passcodeInput").value.trim();
+        saveConfig();
+        closeConfigModal();
+        fetchVoices(true);
+      });
+
+      $("refreshVoicesBtn").addEventListener("click", () => fetchVoices(false));
+      $("pickFileBtn").addEventListener("click", () => $("voiceFileInput").click());
+      $("voiceFileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) setSampleFile(e.target.files[0]);
+      });
+
+      const dz = $("dropzone");
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("drag");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) setSampleFile(e.dataTransfer.files[0]);
+      });
+
+      $("recordBtn").addEventListener("click", toggleRecord);
+      $("createVoiceBtn").addEventListener("click", createVoice);
+      $("generateBtn").addEventListener("click", generateTTS);
+
+      $("ttsText").addEventListener("input", () => {
+        $("charCount").textContent = $("ttsText").value.length;
+      });
+      $("speedRange").addEventListener("input", () => {
+        $("speedVal").textContent = parseFloat($("speedRange").value).toFixed(2).replace(/\.00$/, ".0") + "x";
+      });
+
+      // Init
+      loadConfig();
+      updateConfigBadge(false);
+      if (state.workerUrl) fetchVoices(false);
+    })();
+  </script>
+</body>
+</html>
